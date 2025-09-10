@@ -7,9 +7,9 @@
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
-#include <wait.h> 
+  
 
-#define SERV_BASE "/home/sidik/Downloads/"
+#define SERV_BASE "/Users/sidikabass/Downloads/"
 #define PORT "21"
 #define BACKLOG 10
 
@@ -43,8 +43,7 @@ int main(void){
 	
 	ssize_t n,len;
 	int i,rv, sockfd, con_fd;
-	struct addrinfo *res,*p,*hints;
-	struct sockaddr_storage them;
+	struct addrinfo *res,*p,hints;
 	socklen_t sin_size;
 	struct sigaction sig_c,sig_a;
 	int yes =1;
@@ -52,15 +51,18 @@ int main(void){
 	struct init_ack reply;
 	
 
-	init_hints(hints);
+	init_hints(&hints);
 
-	if((rv= getaddrinfo(NULL, PORT, hints,&res) )!=0){
+	if((rv= getaddrinfo(NULL, PORT, &hints,&res) )!=0){
 		fprintf(stderr, "getaddrinfo failed: %s\n",gai_strerror(rv));
 		return 1;
 	}
+		
+//	char *s = "herc.png";
+	//	printf("%s%s",SERV_BASE,s);
 
 	for( p =res ;p!=NULL; p= p->ai_next){
-		if((sockfd= socket(p->ai_family, p->ai_socktype , p->ai_addrlen)) ==-1){
+		if((sockfd= socket(p->ai_family, p->ai_socktype , p->ai_protocol)) ==-1){
 			perror("server:\tsocket()fail:");
 			continue;
 		}
@@ -100,9 +102,11 @@ int main(void){
 		close(sockfd);
 		exit(1);
 	}
+	
 
 
 	while(1){
+	struct sockaddr_storage	them;
 		sin_size = sizeof them;
 		fprintf(stdout,"waiting for incoming connections...\n");
 		con_fd =accept(sockfd, (struct sockaddr *)&them,&sin_size);
@@ -162,28 +166,41 @@ int main(void){
 			exit(1);
 		}
 
-		
+	ssize_t tot_sent =0;	
 		while((n=read(req_fd, read_buf, MAXBUF) ) >0){
+			printf("read =%1zd\t\t",n);
 			if( (len=send(con_fd,read_buf, n,0)) <0){
+				printf("sent = %1zd\n",len);
 				perror("server:send()");
 					close(req_fd);
 					close(con_fd);
 					exit(1);
 			}
+				tot_sent += len; 
+				printf("sent = %1zd\t\t tot=%1zd\n",len,tot_sent);
 			if(len!=n){
+				printf("rest\n");
 				ssize_t rest = n-len,j=0;
 				while(rest>0){
+				
 					j=send(con_fd,read_buf+len+j,rest,0);
+					if(j<0)
+						exit(1);
 					rest-=j;
 				}
 			}
-			memset(&read_buf,0,MAXBUF);
+		//	memset(read_buf,0,MAXBUF);
+
 		}
+
+		sleep(15);
 			
 		close(req_fd);
 		close(con_fd);
 		//	strncat(abs_f_name,req_name.file_name,(sizeof(abs_f_name)-strlen(abs_f_name)));
-
+		
+		printf("done : sent %1zd to %s\n",tot_sent,addr_str);
+		exit(0);
 
 		}
 

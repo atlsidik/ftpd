@@ -304,7 +304,7 @@ void unpack(unsigned char *buf, char *fmt, ...){
 	va_start(ap, fmt);
 
 
-	for( ; *fmt != '0';fmt++){
+	for( ; *fmt != '\0';fmt++){
 		switch (*fmt) {
 			case 'c':
 				c = va_arg(ap, signed char *);

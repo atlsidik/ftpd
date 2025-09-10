@@ -3,14 +3,16 @@
 
 all : ftpd_client ftpd_serv 
 
-ftpd_serv : pack.o serv.c msg.h
-			cc serv.c pack.o msg.h -o ftpd_serv
+ftpd_serv : pack.o serv.o msg.h
+			gcc serv.o pack.o  -o ftpd_serv
+
+client.o : client.c 
+
+serv.o :serv.c
 
 
-
-
-ftpd_client: pack.o client.c msg.h
-				cc client.c pack.o msg.h -o ftpd_client 
+ftpd_client: pack.o client.o msg.h
+			gcc client.o pack.o  -o ftpd_client 
 
 pack.o : pack.h pack.c 
-			cc -c pack.c  -o pack.o
+			gcc -c pack.c  -o pack.o

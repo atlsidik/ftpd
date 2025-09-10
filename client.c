@@ -29,7 +29,7 @@ int main(int argc, char * argv[]){
 	int rv, sockfd,write_fd;
 	char recv_buf[MAXBUF], addr_str[INET6_ADDRSTRLEN];
 	unsigned char ack_buf[ACK_SIZE];
-	struct init_ack avail_info;
+	struct init_ack * avail_info = (struct init_ack *) malloc(ACK_SIZE);
 	struct client_header req_hdr;
 	ssize_t n, len;
 
@@ -60,7 +60,6 @@ int main(int argc, char * argv[]){
 			break;
 		}
 		
-			freeaddrinfo(res);
 		if(p == NULL){
 			fprintf(stderr,"client:\tCouldnt connect to server %s\n",addr_str);
 			exit(1);
@@ -68,23 +67,31 @@ int main(int argc, char * argv[]){
 			printf("client:\tConnexted to server %s\n",addr_str);
 
 		
+		freeaddrinfo(res);
 		strncpy(req_hdr.file_name,argv[2],F_NAME_SIZE);
+		printf("name: %s\n",req_hdr.file_name);
 
+
+		printf("b\n");
 		if(send(sockfd,req_hdr.file_name,F_NAME_SIZE,0) <0){
 			perror("client:\t file name send() fail");
 			close(sockfd);
 			exit(1);
 		}
  
+		printf("sent name\n");
 		if( (len= recv(sockfd,ack_buf, ACK_SIZE,0))<0){
 			perror("client:\tack recv fail()");
 			close(sockfd);
 			exit(1);
 		}
-
-		unpack(ack_buf,"cL",&avail_info.found,&avail_info.packed_size);
 		
-		if(avail_info.found=='0'){
+		printf("recieved ack\n");
+
+		unpack(ack_buf,"cL",&avail_info->found,&avail_info->packed_size);
+		
+		printf("unpacked %c\t%1zd\n",avail_info->found,avail_info->packed_size);
+		if(avail_info->found=='0'){
 			fprintf(stderr,"client:\tFile not available on server\n");
 			close(sockfd);
 			exit(1);
@@ -104,11 +111,53 @@ int main(int argc, char * argv[]){
 		
 		}
 		
+		ssize_t tot_rec =0, tot_wrote=0;
+		int prev_perc=0, curr_perc=0,run=0;
+		ssize_t quant =0;
+	//	while(tot_rec <= avail_info->packed_size){
+	//		prev_perc = curr_perc;
+	//	n=recv(sockfd, recv_buf, MAXBUF,0) ;	
 		while( (n=recv(sockfd, recv_buf, MAXBUF,0) ) >0){
-			write(write_fd,recv_buf,n);
-			memset(recv_buf,0, MAXBUF);
+			prev_perc = curr_perc;	
+		//	printf("received %1zd\t\t",n);
+			len=write(write_fd,recv_buf,n);
+	//		printf("wrote %1zd\n",len);
+		tot_rec +=n;
+		tot_wrote+=len;
+		quant +=len;
+		curr_perc = (int)((tot_rec*100) /avail_info->packed_size);
+		
+		if(run == 0) 
+			printf("%d%c\t (%1zd out of %1zd)\n",0,'%',tot_wrote,avail_info->packed_size);
+
+		if(curr_perc > prev_perc)
+			printf("%d%c\t(%1zd out of %1zd)\n",curr_perc,'%',tot_wrote,avail_info->packed_size);
+				
+	//	printf("out here");
+
+//	printf("total_rec = %1zd\t\ttotal_wrote= %1zd\n",tot_rec,tot_wrote);
+	/*	if(len != n){
+
+				ssize_t rest = n -len,j=0;
+				printf("rest is %1zd\t\t",rest);
+				while(rest >0){
+					printf("in here\n");
+					j = write(write_fd,recv_buf+len+j,rest);
+					rest -=j;
+				}
+				printf("rest is %1zd",rest);
+			}
+			*/
+		//	memset(&recv_buf,0, MAXBUF);
+		run++;
+		fflush(stdout);
 		}
 
+
+		printf("total_rec = %1zd\t\ttotal_wrote= %1zd\n",tot_rec,tot_wrote);
+
+		free(avail_info);
+		close(sockfd);
 		
 
 }
